@@ -6,6 +6,20 @@ IARM Bus operates as a system-level service, launched early in the boot sequence
 
 At the module level, IARM Bus provides a client library (`libIARMBus`) that middleware components link against, and a daemon (`IARMDaemonMain`) that acts as the central coordinator for member registration, resource ownership arbitration, and system-wide pre-change notifications. The daemon maintains the list of registered members and dispatches coordinated lifecycle calls (power pre-change, resolution pre-change, deep-sleep wakeup, and system-mode change) to all registered members before the corresponding state transition occurs.
 
+## L1 unit tests
+
+The DBus implementation has a standalone L1 test build. On Linux, install
+`cmake`, `pkg-config`, `libglib2.0-dev`, `libdbus-1-dev`, and `libgtest-dev`, then run:
+
+```sh
+cmake -S unit_tests/L1Tests -B build/l1 -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/l1 --parallel
+ctest --test-dir build/l1 --output-on-failure
+```
+
+These tests use in-repository linker wrappers for core lifecycle calls; no
+system DBus daemon is needed.
+
 ```mermaid
 flowchart LR
 
@@ -366,7 +380,7 @@ The following D-Bus library and system functions are called directly by the IARM
 | `ENABLE_SD_NOTIFY`   | Compile-time flag | Enabled (set in bb file)                           | When defined, the daemon calls `sd_notifyf(READY=1, ...)` after `IARM_Bus_DaemonStart()` completes, enabling systemd to track service readiness.                                                       |
 | `_USE_DBUS`          | Compile-time flag | Enabled (set in `core/Makefile.am`)                | Selects the D-Bus-backed implementation files (`libIARM-dbus.c`, `libIBus-dbus.c`, `libIBusDaemon-dbus.c`) for compilation.                                                                            |
 | `RDK_LOGGER_ENABLED` | Compile-time flag | Platform-dependent                                 | When defined, routes diagnostic output through the RDK logger (`LOG.RDK.IARMBUS`) instead of `printf`.                                                                                                 |
-| `SAFEC_DUMMY_API`    | Compile-time flag | Set when `safec` is omitted from `DISTRO_FEATURES` | Activates stub implementations of safe-C string and memory functions, substituting standard library equivalents on platforms that build without the `safec` library.                                   |
+| `SAFEC_DUMMY_API`    | Compile-time flag | Set when `safec` is omitted from `DISTRO_FEATURES` | Activates stub implementations of safe-C string and memory functions, substituting standard library equivalents on platforms that build without the `safec` library. |
 | `PID_FILE_PATH`      | Compile-time path | Not set by default                                 | When defined, the daemon writes a PID file at `<PID_FILE_PATH>/iarmbusd.pid` after startup, providing a readiness indicator for container environments that rely on PID files rather than `sd_notify`. |
 | `TP_ENABLED`         | Compile-time flag | Disabled by default                                | Enabled by passing `--enable-tp` to `configure` (e.g. via `EXTRA_OECONF` in the Yocto recipe). Compiles in the tracing-context pass-through APIs (`IARM_Bus_SetTraceparent()` / `IARM_Bus_GetTraceparent()`) described below. When not enabled, both APIs still exist but are no-ops. |
 
