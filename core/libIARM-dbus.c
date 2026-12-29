@@ -1429,15 +1429,18 @@ IARM_Result_t IARM_Term(void)
         pthread_mutex_lock (&(cctx->mutexConn));
         /* Check if resources has been cleaned up */
         {
-            GList *registeredMember = NULL;
+            GList *registeredMember = cctx->compList;
             GList *next = NULL;
-			for(registeredMember = (cctx->compList); registeredMember != NULL; registeredMember = registeredMember->next)
-			{ 
+			while (registeredMember != NULL)
+			{
+				next = registeredMember->next;
 				Component_Node_t *compNode = container_of((GList *)registeredMember->data, Component_Node_t, link);
 				//log("REMOVING Component [%s]\r\n", compNode->name);
-				cctx->compList = g_list_remove( cctx->compList, &compNode->link);
 				IARM_Free(IARM_MEMTYPE_PROCESSLOCAL, compNode);
+				registeredMember = next;
 			}
+			g_list_free(cctx->compList);
+			cctx->compList = NULL;
         }
         DumpRegisteredComponents(cctx);
 
